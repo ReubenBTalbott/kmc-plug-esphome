@@ -1,0 +1,72 @@
+esphome:
+  name: kmc-plug
+  friendly_name: KMC Plug
+  name_add_mac_suffix: true
+  project:
+    name: reubenbtalbott.kmc-plug
+    version: "1.0.0"
+
+dashboard_import:
+  package_import_url: github://ReubenBTalbott/kmc-plug-esphome/kmc-plug.yaml@main
+  import_full_config: false
+
+bk72xx:
+  board: cb2s
+
+logger:
+
+# No credentials baked in: with no saved Wi-Fi the plug opens its own
+# access point and serves a captive portal for provisioning. The AP name
+# defaults to the device name, which includes the MAC suffix, so each plug
+# gets a unique SSID.
+wifi:
+  ap:
+
+captive_portal:
+
+# Unencrypted so Home Assistant can adopt it without a key.
+api:
+
+ota:
+  - platform: esphome
+
+web_server:
+
+mdns:
+
+button:
+  - platform: factory_reset
+    id: factory_reset_btn
+    name: "Reset Wi-Fi"
+  - platform: restart
+    name: "Restart"
+
+status_led:
+  pin:
+    number: P8
+    inverted: true
+
+switch:
+  - platform: gpio
+    id: relay
+    name: "Relay"
+    pin: P26
+    restore_mode: RESTORE_DEFAULT_OFF
+
+binary_sensor:
+  - platform: gpio
+    id: plug_button
+    pin:
+      number: P11
+      mode: INPUT_PULLUP
+      inverted: true
+    on_click:
+      min_length: 50ms
+      max_length: 5s
+      then:
+        - switch.toggle: relay
+    on_multi_click:
+      - timing:
+          - ON for at least 10s
+        then:
+          - button.press: factory_reset_btn
